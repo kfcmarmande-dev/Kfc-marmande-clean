@@ -1,0 +1,282 @@
+
+<h2 class="sr-only">Application de planning de nettoyage pour restaurant</h2>
+<style>
+  .app { font-family: var(--font-sans); padding: 1rem 0; }
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .tabs { display: flex; gap: 4px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 4px; margin-bottom: 1.5rem; }
+  .tab { flex: 1; padding: 8px 12px; border: none; background: transparent; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--color-text-secondary); font-family: var(--font-sans); transition: all 0.15s; }
+  .tab.active { background: var(--color-background-primary); color: var(--color-text-primary); font-weight: 500; border: 0.5px solid var(--color-border-tertiary); }
+  .week-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 1.25rem; }
+  .week-label { font-size: 14px; font-weight: 500; color: var(--color-text-primary); flex: 1; text-align: center; }
+  .nav-btn { background: transparent; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 6px 12px; cursor: pointer; color: var(--color-text-secondary); font-family: var(--font-sans); font-size: 13px; }
+  .nav-btn:hover { background: var(--color-background-secondary); }
+  .grid { display: grid; grid-template-columns: 130px repeat(7, 1fr); gap: 4px; }
+  .grid-head { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); text-align: center; padding: 6px 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .zone-label { font-size: 12px; color: var(--color-text-secondary); padding: 6px 8px; display: flex; align-items: center; gap: 6px; border-radius: var(--border-radius-md); }
+  .zone-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .task-cell { background: var(--color-background-secondary); border-radius: var(--border-radius-md); min-height: 44px; cursor: pointer; position: relative; border: 0.5px solid transparent; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+  .task-cell:hover { border-color: var(--color-border-secondary); }
+  .task-cell.done { background: #E1F5EE; border-color: #5DCAA5; }
+  .task-cell.done .task-icon { color: #0F6E56; }
+  .task-cell.today-col { border-color: var(--color-border-secondary); }
+  .task-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .task-icon { font-size: 16px; color: var(--color-text-tertiary); }
+  .freq-badge { font-size: 10px; padding: 2px 6px; border-radius: 20px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin: 1.25rem 0 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  .task-row { display: flex; align-items: center; padding: 10px 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); margin-bottom: 6px; gap: 12px; cursor: pointer; transition: background 0.1s; }
+  .task-row:hover { background: var(--color-background-secondary); }
+  .task-row.done-row { opacity: 0.55; }
+  .task-row .ti { font-size: 18px; color: var(--color-text-secondary); width: 24px; text-align: center; }
+  .task-name { flex: 1; font-size: 14px; color: var(--color-text-primary); }
+  .check-box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--color-border-secondary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+  .check-box.checked { background: #1D9E75; border-color: #1D9E75; }
+  .progress-bar { height: 6px; background: var(--color-background-secondary); border-radius: 20px; overflow: hidden; margin-bottom: 1.5rem; }
+  .progress-fill { height: 100%; background: #1D9E75; border-radius: 20px; transition: width 0.3s; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; }
+  .stat-num { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .stat-lbl { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+  .today-highlight { background: #E6F1FB; border-color: #378ADD !important; }
+  .modal-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.3); border-radius: var(--border-radius-lg); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .modal { background: var(--color-background-primary); border-radius: var(--border-radius-lg); padding: 1.25rem; width: 300px; border: 0.5px solid var(--color-border-tertiary); }
+  .modal-title { font-size: 15px; font-weight: 500; margin-bottom: 12px; }
+  .modal-close { float: right; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--color-text-secondary); font-family: var(--font-sans); }
+  .wrapper { position: relative; }
+</style>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <div style="font-size:18px; font-weight:500; color:var(--color-text-primary)"><i class="ti ti-wash" aria-hidden="true" style="font-size:20px; vertical-align:-3px; margin-right:8px; color:#1D9E75"></i>Nettoyage Restaurant</div>
+      <div style="font-size:13px; color:var(--color-text-secondary); margin-top:2px" id="today-str"></div>
+    </div>
+    <button onclick="sendPrompt('Ajoute une nouvelle zone ou tâche de nettoyage')" style="font-size:13px; padding:8px 14px; border-radius:var(--border-radius-md); border:0.5px solid var(--color-border-secondary); background:transparent; cursor:pointer; color:var(--color-text-primary); font-family:var(--font-sans);"><i class="ti ti-plus" aria-hidden="true"></i> Ajouter ↗</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('today', this)"><i class="ti ti-calendar-today" aria-hidden="true"></i> Aujourd'hui</button>
+    <button class="tab" onclick="switchTab('week', this)"><i class="ti ti-calendar-week" aria-hidden="true"></i> Semaine</button>
+    <button class="tab" onclick="switchTab('config', this)"><i class="ti ti-settings" aria-hidden="true"></i> Zones</button>
+  </div>
+
+  <div id="tab-today">
+    <div class="stats">
+      <div class="stat-card"><div class="stat-num" id="s-done">0</div><div class="stat-lbl">Terminées</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-todo">0</div><div class="stat-lbl">Restantes</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-pct">0%</div><div class="stat-lbl">Complété</div></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+    <div id="today-tasks"></div>
+  </div>
+
+  <div id="tab-week" style="display:none">
+    <div class="week-nav">
+      <button class="nav-btn" onclick="changeWeek(-1)"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+      <div class="week-label" id="week-label"></div>
+      <button class="nav-btn" onclick="changeWeek(1)"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+    </div>
+    <div id="week-grid"></div>
+  </div>
+
+  <div id="tab-config" style="display:none">
+    <div class="section-title">Zones &amp; fréquences</div>
+    <div id="config-list"></div>
+    <button onclick="sendPrompt('Comment personnaliser les zones et tâches de nettoyage de mon restaurant ?')" style="margin-top:12px; font-size:13px; padding:8px 14px; border-radius:var(--border-radius-md); border:0.5px solid var(--color-border-secondary); background:transparent; cursor:pointer; color:var(--color-text-primary); font-family:var(--font-sans); width:100%;">Personnaliser les tâches ↗</button>
+  </div>
+</div>
+
+<script>
+const DAYS = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+const DAYS_FULL = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+
+const zones = [
+  { id:'cuisine', label:'Cuisine', color:'#E24B4A', dot:'#E24B4A', icon:'ti-tool-kitchen-2',
+    tasks: [
+      { id:'c1', name:'Plans de travail & plaques', freq:[0,1,2,3,4,5,6] },
+      { id:'c2', name:'Friteuses & hottes', freq:[4,5] },
+      { id:'c3', name:'Réfrigérateurs', freq:[0,2,4] },
+      { id:'c4', name:'Sol cuisine', freq:[0,1,2,3,4,5,6] },
+    ]
+  },
+  { id:'salle', label:'Salle', color:'#378ADD', dot:'#378ADD', icon:'ti-armchair',
+    tasks: [
+      { id:'s1', name:'Tables & chaises', freq:[0,1,2,3,4,5,6] },
+      { id:'s2', name:'Sol salle', freq:[0,1,2,3,4,5,6] },
+      { id:'s3', name:'Vitres & fenêtres', freq:[0,3] },
+      { id:'s4', name:'Bar & comptoir', freq:[0,1,2,3,4,5,6] },
+    ]
+  },
+  { id:'wc', label:'Sanitaires', color:'#1D9E75', dot:'#1D9E75', icon:'ti-droplet',
+    tasks: [
+      { id:'w1', name:'WC & lavabos', freq:[0,1,2,3,4,5,6] },
+      { id:'w2', name:'Désinfection complète', freq:[0,3] },
+    ]
+  },
+  { id:'reserve', label:'Réserve', color:'#BA7517', dot:'#BA7517', icon:'ti-box',
+    tasks: [
+      { id:'r1', name:'Rangement & tri', freq:[0,4] },
+      { id:'r2', name:'Sol réserve', freq:[1,4] },
+    ]
+  },
+];
+
+const state = { done: {}, weekOffset: 0 };
+
+function getTodayDow() {
+  return (new Date().getDay() + 6) % 7;
+}
+
+function getDateKey(weekOffset, dow) {
+  const d = new Date();
+  const todayDow = getTodayDow();
+  d.setDate(d.getDate() - todayDow + dow + weekOffset * 7);
+  return d.toISOString().slice(0,10);
+}
+
+function taskKey(taskId, dateKey) { return taskId + '_' + dateKey; }
+
+function toggleTask(taskId, dateKey) {
+  const k = taskKey(taskId, dateKey);
+  state.done[k] = !state.done[k];
+  renderCurrentTab();
+}
+
+function switchTab(tab, btn) {
+  ['today','week','config'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCurrentTab(tab);
+}
+
+let currentTab = 'today';
+function renderCurrentTab(tab) {
+  if (tab) currentTab = tab;
+  if (currentTab === 'today') renderToday();
+  else if (currentTab === 'week') renderWeek();
+  else renderConfig();
+}
+
+function renderToday() {
+  const dow = getTodayDow();
+  const dateKey = getDateKey(0, dow);
+  const todayTasks = [];
+  zones.forEach(z => z.tasks.forEach(t => {
+    if (t.freq.includes(dow)) todayTasks.push({ ...t, zone: z });
+  }));
+
+  const done = todayTasks.filter(t => state.done[taskKey(t.id, dateKey)]).length;
+  const total = todayTasks.length;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-todo').textContent = total - done;
+  document.getElementById('s-pct').textContent = pct + '%';
+  document.getElementById('prog').style.width = pct + '%';
+
+  const container = document.getElementById('today-tasks');
+  let html = '';
+  zones.forEach(z => {
+    const zt = z.tasks.filter(t => t.freq.includes(dow));
+    if (!zt.length) return;
+    html += `<div class="section-title" style="color:${z.dot}">${z.label}</div>`;
+    zt.forEach(t => {
+      const isDone = state.done[taskKey(t.id, dateKey)];
+      html += `<div class="task-row${isDone?' done-row':''}" onclick="toggleTask('${t.id}','${dateKey}')">
+        <i class="ti ${z.icon} task-icon" aria-hidden="true" style="color:${z.dot}; font-size:18px; width:24px; text-align:center"></i>
+        <span class="task-name">${t.name}</span>
+        <div class="check-box${isDone?' checked':''}">${isDone?'<i class="ti ti-check" style="font-size:13px; color:white"></i>':''}</div>
+      </div>`;
+    });
+  });
+  container.innerHTML = html;
+}
+
+function renderWeek() {
+  const wo = state.weekOffset;
+  const mondayDate = new Date();
+  const todayDow = getTodayDow();
+  mondayDate.setDate(mondayDate.getDate() - todayDow + wo * 7);
+  const sundayDate = new Date(mondayDate);
+  sundayDate.setDate(sundayDate.getDate() + 6);
+  document.getElementById('week-label').textContent =
+    mondayDate.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}) + ' – ' +
+    sundayDate.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+
+  const todayKey = getDateKey(0, todayDow);
+
+  let html = `<div class="grid">
+    <div class="grid-head"></div>`;
+  for (let d=0;d<7;d++) {
+    const dk = getDateKey(wo, d);
+    const isToday = dk === todayKey;
+    html += `<div class="grid-head" style="${isToday?'color:var(--color-text-info);font-weight:600':''}">${DAYS[d]}</div>`;
+  }
+
+  zones.forEach(z => {
+    html += `<div class="zone-label"><span class="zone-dot" style="background:${z.dot}"></span>${z.label}</div>`;
+    const allForZone = z.tasks.flatMap(t => t.freq.map(dow => ({t, dow})));
+    for (let d=0;d<7;d++) {
+      const dayTasks = z.tasks.filter(t => t.freq.includes(d));
+      const dk = getDateKey(wo, d);
+      const isToday = dk === todayKey;
+      if (!dayTasks.length) {
+        html += `<div style="min-height:44px; border-radius:var(--border-radius-md);"></div>`;
+        continue;
+      }
+      const doneCount = dayTasks.filter(t => state.done[taskKey(t.id, dk)]).length;
+      const allDone = doneCount === dayTasks.length;
+      html += `<div class="task-cell${allDone?' done':''}${isToday?' today-col':''}" onclick="cycleCell('${z.id}','${dk}')">
+        <div style="text-align:center">
+          <div style="font-size:11px; font-weight:500; color:${allDone?'#0F6E56':'var(--color-text-secondary)'};">${doneCount}/${dayTasks.length}</div>
+          <i class="ti ${allDone?'ti-circle-check':'ti-circle'} task-icon" aria-hidden="true" style="font-size:14px; color:${allDone?'#0F6E56':z.dot}"></i>
+        </div>
+      </div>`;
+    }
+  });
+  html += '</div>';
+  document.getElementById('week-grid').innerHTML = html;
+}
+
+function cycleCell(zoneId, dateKey) {
+  const zone = zones.find(z => z.id === zoneId);
+  const dow = DAYS.findIndex((_, i) => getDateKey(state.weekOffset, i) === dateKey);
+  if (!zone) return;
+  const dayTasks = zone.tasks.filter(t => t.freq.includes(dow));
+  const anyUndone = dayTasks.some(t => !state.done[taskKey(t.id, dateKey)]);
+  dayTasks.forEach(t => { state.done[taskKey(t.id, dateKey)] = anyUndone; });
+  renderWeek();
+}
+
+function changeWeek(dir) {
+  state.weekOffset += dir;
+  renderWeek();
+}
+
+function renderConfig() {
+  let html = '';
+  zones.forEach(z => {
+    html += `<div style="margin-bottom:12px; background:var(--color-background-primary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-lg); padding:12px">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px">
+        <span class="zone-dot" style="background:${z.dot}; width:10px; height:10px; border-radius:50%; display:inline-block"></span>
+        <span style="font-size:14px; font-weight:500; color:var(--color-text-primary)">${z.label}</span>
+        <i class="ti ${z.icon}" style="color:${z.dot}; font-size:16px; margin-left:auto" aria-hidden="true"></i>
+      </div>`;
+    z.tasks.forEach(t => {
+      const freqLabel = t.freq.length === 7 ? 'Quotidien' : t.freq.length >= 5 ? 'Semaine (5j)' : t.freq.length === 3 ? '3×/sem' : t.freq.length === 2 ? '2×/sem' : 'Hebdo';
+      html += `<div style="display:flex; align-items:center; padding:6px 0; border-top:0.5px solid var(--color-border-tertiary)">
+        <span style="font-size:13px; color:var(--color-text-secondary); flex:1">${t.name}</span>
+        <span class="freq-badge">${freqLabel}</span>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  document.getElementById('config-list').innerHTML = html;
+}
+
+const now = new Date();
+document.getElementById('today-str').textContent = now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+renderToday();
+</script>
